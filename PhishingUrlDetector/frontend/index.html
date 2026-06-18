@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhishGuard</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI, sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    width:90%;
+    max-width:800px;
+    background:#1e293b;
+    padding:40px;
+    border-radius:20px;
+    box-shadow:0 0 30px rgba(0,255,255,0.15);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:10px;
+    font-size:2.5rem;
+}
+
+.subtitle{
+    text-align:center;
+    color:#94a3b8;
+    margin-bottom:30px;
+}
+
+.input-group{
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:15px;
+    border:none;
+    border-radius:10px;
+    background:#334155;
+    color:white;
+    font-size:16px;
+}
+
+input:focus{
+    outline:none;
+    border:2px solid #06b6d4;
+}
+
+button{
+    padding:15px 25px;
+    border:none;
+    border-radius:10px;
+    background:#06b6d4;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#0891b2;
+}
+
+.result{
+    margin-top:30px;
+    display:none;
+}
+
+.card{
+    background:#334155;
+    padding:25px;
+    border-radius:15px;
+}
+
+.status{
+    font-size:24px;
+    font-weight:bold;
+    margin-bottom:15px;
+}
+
+.score{
+    font-size:20px;
+    margin-bottom:20px;
+}
+
+.reasons{
+    background:#1e293b;
+    padding:15px;
+    border-radius:10px;
+    white-space:pre-line;
+}
+
+.safe{
+    color:#22c55e;
+}
+
+.suspicious{
+    color:#f59e0b;
+}
+
+.phishing{
+    color:#ef4444;
+}
+
+.loading{
+    text-align:center;
+    margin-top:20px;
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🔐 PhishGuard</h1>
+    <p class="subtitle">
+        Phishing URL Detection System
+    </p>
+
+    <div class="input-group">
+        <input
+            type="text"
+            id="url"
+            placeholder="https://example.com">
+        <button onclick="scan()">
+            Scan
+        </button>
+    </div>
+
+    <div class="loading" id="loading">
+        Analyzing input...
+    </div>
+
+    <div class="result" id="result">
+
+        <div class="card">
+
+            <div id="status" class="status"></div>
+
+            <div id="score" class="score"></div>
+
+            <h3>Detected Risks</h3>
+
+            <div id="reasons" class="reasons"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+async function scan() {
+
+    const url = document.getElementById("url").value;
+
+    if (!url) {
+        alert("Enter a URL first.");
+        return;
+    }
+
+    document.getElementById("loading").style.display = "block";
+    document.getElementById("result").style.display = "none";
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/scan",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type":"application/json"
+                },
+                body: JSON.stringify({
+                    url: url
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        let statusClass = "";
+
+        if(data.status === "SAFE"){
+            statusClass = "safe";
+        }
+        else if(data.status === "SUSPICIOUS"){
+            statusClass = "suspicious";
+        }
+        else{
+            statusClass = "phishing";
+        }
+
+        document.getElementById("status").innerHTML =
+            `Status: <span class="${statusClass}">${data.status}</span>`;
+
+        document.getElementById("score").innerHTML =
+            `Risk Score: ${data.risk_score}/100`;
+
+        document.getElementById("reasons").innerText =
+            data.reasons.length
+            ? data.reasons.join("\n")
+            : "No risks detected.";
+
+        document.getElementById("result").style.display = "block";
+
+    }
+    catch(error){
+
+        alert(
+            "Could not connect to backend.\n\nMake sure FastAPI is running."
+        );
+
+        console.error(error);
+    }
+
+    document.getElementById("loading").style.display = "none";
+}
+</script>
+
+</body>
+</html>
